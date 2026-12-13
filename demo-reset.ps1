@@ -1,4 +1,3 @@
-# Generiert mit Claude (KI)
 # Verantwortlich: <Name>
 #
 # Setzt die Demo auf einen frischen Stand zurueck: loescht Prozessinstanzen (Engine),

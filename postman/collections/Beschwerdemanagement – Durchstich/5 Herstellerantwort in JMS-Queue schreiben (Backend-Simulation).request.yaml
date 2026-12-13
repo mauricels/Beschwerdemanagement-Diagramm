@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{amq}}/api/message/hersteller.antwort?type=queue"
+method: POST
+headers:
+  Content-Type: application/json
+queryParams:
+  type: queue
+body:
+  type: text
+  content: |-
+    {
+      "beschwerdeId": {{beschwerdeId}},
+      "anerkannt": true,
+      "kommentar": "Zellendefekt, Garantie greift"
+    }
+auth:
+  type: basic
+  credentials:
+    username: admin
+    password: admin
+order: 7000

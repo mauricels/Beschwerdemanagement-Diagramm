@@ -1,0 +1,10 @@
+$kind: collection
+description: |-
+  Verantwortlich:
+
+  Demo-Requests in der Reihenfolge des Demo-Ablaufs (siehe README). Variablen: app (Quarkus), engine (CIB seven REST), amq (ActiveMQ-Webkonsole).
+variables:
+  app: http://localhost:8088
+  engine: http://localhost:8080/engine-rest
+  amq: http://localhost:8161
+  beschwerdeId: "1"

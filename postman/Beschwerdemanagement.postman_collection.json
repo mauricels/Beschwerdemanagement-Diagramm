@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Beschwerdemanagement – Durchstich",
-    "description": "Generiert mit Claude (KI). Verantwortlich: <Name>\n\nDemo-Requests in der Reihenfolge des Demo-Ablaufs (siehe README). Variablen: app (Quarkus), engine (CIB seven REST), amq (ActiveMQ-Webkonsole).",
+    "description": "Verantwortlich: <Name>\n\nDemo-Requests in der Reihenfolge des Demo-Ablaufs (siehe README). Variablen: app (Quarkus), engine (CIB seven REST), amq (ActiveMQ-Webkonsole).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

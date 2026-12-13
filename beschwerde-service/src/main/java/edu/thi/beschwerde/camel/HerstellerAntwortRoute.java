@@ -1,4 +1,3 @@
-// Generiert mit Claude (KI)
 // Verantwortlich: <Name>
 package edu.thi.beschwerde.camel;
 

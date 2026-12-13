@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{app}}/alarme"
+method: GET
+order: 8000

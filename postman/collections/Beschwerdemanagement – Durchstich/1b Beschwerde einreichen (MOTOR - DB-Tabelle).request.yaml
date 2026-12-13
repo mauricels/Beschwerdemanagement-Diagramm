@@ -1,0 +1,18 @@
+$kind: http-request
+name: 1b Beschwerde einreichen (MOTOR -> DB-Tabelle)
+url: "{{app}}/beschwerden"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "kundeName": "Erika Beispiel",
+      "kundeEmail": "erika@example.org",
+      "produkt": "E-Bike Trekking 500",
+      "kategorie": "MOTOR",
+      "beschreibung": "Motor setzt bei Steigung aus",
+      "kanal": "TELEFON"
+    }
+order: 2000

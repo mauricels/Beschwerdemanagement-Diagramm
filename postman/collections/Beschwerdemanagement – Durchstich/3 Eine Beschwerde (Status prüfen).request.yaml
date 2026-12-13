@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{app}}/beschwerden/{{beschwerdeId}}"
+method: GET
+order: 5000

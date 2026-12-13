@@ -1,0 +1,18 @@
+$kind: http-request
+name: 1c Beschwerde einreichen (RAHMEN -> JSON-Datei)
+url: "{{app}}/beschwerden"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "kundeName": "Jonas Test",
+      "kundeEmail": "jonas@example.org",
+      "produkt": "E-Bike Trekking 500",
+      "kategorie": "RAHMEN",
+      "beschreibung": "Riss am Rahmen",
+      "kanal": "EMAIL"
+    }
+order: 3000

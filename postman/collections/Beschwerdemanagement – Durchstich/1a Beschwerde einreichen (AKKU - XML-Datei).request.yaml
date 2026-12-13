@@ -1,0 +1,18 @@
+$kind: http-request
+name: 1a Beschwerde einreichen (AKKU -> XML-Datei)
+url: "{{app}}/beschwerden"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "kundeName": "Max Muster",
+      "kundeEmail": "max@example.org",
+      "produkt": "E-Bike Trekking 500",
+      "kategorie": "AKKU",
+      "beschreibung": "Akku lädt nicht mehr vollständig",
+      "kanal": "EMAIL"
+    }
+order: 1000

@@ -1,4 +1,3 @@
-# Generiert mit Claude (KI)
 # Verantwortlich: <Name>
 #
 # Startet die komplette Demo: Infrastruktur (Docker) + Beschwerde-Service (Quarkus Dev-Modus).

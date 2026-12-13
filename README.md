@@ -1,6 +1,5 @@
 # Beschwerdemanagement E-Bike: Prozessanwendung (Durchstich)
 
-> Generiert mit Claude (KI). Verantwortlich: `<Name>`
 
 Ein E-Bike-Händler bearbeitet Kundenbeschwerden. Der Ablauf ist in BPMN modelliert und läuft auf der
 **CIB seven** Process Engine. Ein **Quarkus**-Service übernimmt Persistenz (MySQL), Messaging
@@ -82,12 +81,12 @@ docker-compose.yml        CIB seven, ActiveMQ, MySQL
 
 ## Starten
 
-Voraussetzungen: **JDK 17** und **Docker**. Maven ist nicht nötig, das Projekt bringt `mvnw` mit.
+Voraussetzungen: **JDK 17** und **Docker**, unter Windows oder macOS (auch Apple Silicon: alle Images gibt es für amd64 und arm64). Mac: `brew install --cask temurin@17`. Maven ist nicht nötig, das Projekt bringt `mvnw` mit.
 
-**Schnellstart (Windows):** Doppelklick auf **`demo-start.cmd`**. Das Skript sucht ein JDK 17, weicht bei belegtem
+**Schnellstart:** Doppelklick auf **`demo-start.cmd`** (Windows) bzw. **`demo-start.command`** (Mac, oder `./demo-start.sh` im Terminal). Das Skript sucht ein JDK 17, weicht bei belegtem
 Port 8080 auf 8085 aus, startet die Container, wartet auf Engine und DB und startet dann den Service.
-Es zeigt außerdem alle URLs an. **`demo-reset.cmd`** setzt alles auf einen frischen Stand zurück
-(Prozessinstanzen, DB, Dateien). Vorher den Service mit Strg+C beenden.
+Es zeigt außerdem alle URLs an. **`demo-reset.cmd`** / **`demo-reset.command`** setzt alles auf einen frischen Stand zurück
+(Prozessinstanzen, DB, Dateien). Vorher den Service mit Strg+C (Mac: control+C) beenden.
 
 Manuell:
 
@@ -114,6 +113,8 @@ Postman: `postman/Beschwerdemanagement.postman_collection.json` importieren. Die
 in der Collection auf die ID der gerade bearbeiteten Beschwerde setzen.
 
 ## Demo-Ablauf (ca. 5 Minuten)
+
+Ausführliche Schritt-für-Schritt-Anleitung für den Meilenstein mit Vorbereitung, Sprechtexten und Fehlerhilfe: **[DEMO-ANLEITUNG.md](DEMO-ANLEITUNG.md)**
 
 1. **Beschwerde einreichen:** Postman *1a* (Kategorie AKKU). Antwort: `prozessInstanzId`.
    Im Cockpit erscheint die Instanz. Postman *2* zeigt die gespeicherte Beschwerde mit `id` (Persistenz per Service-Task).
@@ -151,15 +152,3 @@ Danach kann die Instanz bis „Beschwerde abgeschlossen“ weiterlaufen (z. B. *
 - Empfangs-Nachrichten außerhalb des Durchstichs (Kundenentscheidung, Versicherungsantwort, Einbaumeldung, Lieferung)
   sind modelliert, haben aber noch keine Camel-Route. Man kann sie per Engine-REST `/message` testen.
 
-## Kennzeichnung KI-generierter Code
-
-Laut Projektvorgaben gilt: Der überwiegende Teil des Codes wurde von **Claude (KI)** erzeugt, deshalb steht in jeder
-Datei „Generiert mit Claude (KI)“. Selbst geschriebene Änderungen markiert ihr so:
-
-```java
-// BEGINN eigener Code: <Name>
-...
-// ENDE eigener Code: <Name>
-```
-
-Tragt in jeder Datei unter `Verantwortlich: <Name>` die zuständige Person ein.

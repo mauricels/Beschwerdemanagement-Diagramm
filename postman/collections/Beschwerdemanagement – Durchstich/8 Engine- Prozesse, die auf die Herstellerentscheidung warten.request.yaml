@@ -1,0 +1,10 @@
+$kind: http-request
+name: "8 Engine: Prozesse, die auf die Herstellerentscheidung warten"
+url: "{{engine}}/execution"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: '{ "messageEventSubscriptionName": "Herstellerentscheidung" }'
+order: 10000
