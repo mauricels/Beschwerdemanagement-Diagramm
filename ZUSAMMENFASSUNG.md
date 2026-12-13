@@ -1,68 +1,61 @@
-# Zusammenfassung, potenzielle Probleme und Feedback
+# Zusammenfassung, behobene Probleme und Feedback
 
-Stand: Camunda-8-Version mit fünf Dateien, die über Aufruf-Aktivitäten (Call Activities) verknüpft sind.
+Stand: Camunda-8-Version mit sieben Dateien, die über Aufruf-Aktivitäten (Call Activities) verknüpft sind. Alle unten aufgeführten Punkte sind im Modell umgesetzt.
 
 ## Zusammenfassung
 
-Das Modell beschreibt, wie ein E-Bike-Händler eine Kundenreklamation bearbeitet. Es besteht aus einem Hauptprozess und vier Teilprozessen.
+Das Modell beschreibt, wie ein E-Bike-Händler eine Kundenreklamation bearbeitet. Es besteht aus einem Hauptprozess und sechs Teilprozessen.
 
-- **`0_Hauptprozess`:**
-  - Die Beschwerde des Kunden geht als Nachricht ein und wird aufgenommen.
-  - Danach wird der Fehler geklärt und die Kostenübernahme geprüft.
-  - Sind die Kosten nicht gedeckt, bekommt der Kunde einen Kostenvoranschlag.
-  - Sind sie gedeckt, entscheidet die Schadenshöhe: Ein geringer Schaden führt zur Ersatzteillösung (Versand mit Anleitung oder Einbau in der Werkstatt). Ein hoher Schaden geht direkt in die Werkstatt.
-  - Lanes: Kundenservice, Werkstatt, Schadensmanagement.
-  - Externe Pools: Kunde, Hersteller, Versicherung.
-- **`1_Fehler_klaeren`:** Fehlerspeicher auslesen → Bekannter Fehler? → bekannte Lösung zuordnen oder Detaildiagnose durchführen.
-- **`2_Kostenuebernahme_klaeren`:**
-  - Bei Garantie mit nötiger Herstellerfreigabe geht ein Garantieantrag an den Hersteller.
-  - Ohne Garantie oder bei Ablehnung wird `2a` aufgerufen.
-- **`2a_Versicherungsfall_abwickeln`:**
-  - Ursache prüfen, Schaden melden, auf die Antwort warten.
-  - Alle 14 Tage wird nachgefasst ("Bei Versicherung nochmal melden"). Der Timer bricht das Warten nicht ab.
-  - Ergebnis: Deckungszusage oder keine Deckung.
-- **`3_Ersatzteilloesung_festlegen`:** Ersatzteil bestellen → Spezialwerkzeug nötig? → Selbsteinbau gewünscht? → Einbau durch Kunde oder Werkstatt.
+- **`0_Hauptprozess` (Beschwerdemanagement):** Beschwerde aufnehmen → Fehler klären (Werkstatt) → Kostenübernahme klären → "Kosten gedeckt?".
+  - Nicht gedeckt: Kostenvoranschlag senden und auf die Kundenentscheidung warten (Frist 14 Tage). Bei Annahme geht es in die Reparatur, sonst endet der Prozess ohne Reparatur.
+  - Gedeckt: Schadenshöhe einschätzen. Gering führt zur Ersatzteillösung, hoch zu Statusmeldung, Leihrad und Ersatzteilbestellung (parallel) und danach zur Reparatur.
+  - Zwei Endereignisse (vorher drei). Lanes: Kundenservice, Werkstatt, Schadensmanagement.
+- **`0a_Beschwerde_aufnehmen` (Beschwerdeaufnahme):** Kundendaten erfassen → Kaufbeleg prüfen → Fehlerbild dokumentieren.
+- **`1_Fehler_klaeren` (Fehlerklärung):** Fehlerspeicher auslesen → bekannter Fehler? → Lösung zuordnen oder Detaildiagnose.
+- **`2_Kostenuebernahme_klaeren` (Kostenübernahmeprüfung):** Gewährleistung (Händler) → Garantie (Hersteller, mit Frist von 30 Tagen und Eskalation) → sonst Versicherung (`2a`).
+- **`2a_Versicherungsfall_abwickeln` (Versicherungsfallabwicklung):** Ursache prüfen, melden, auf Antwort warten. Höchstens 3 Erinnerungen (alle 14 Tage), nach 60 Tagen Eskalation.
+- **`3_Ersatzteilloesung_festlegen` (Ersatzteilbeschaffung):** Ersatzteil bestellen (`3a`) → Spezialwerkzeug? → Selbsteinbau gewünscht? → Versand mit Anleitung, Einbaumeldung des Kunden oder Rückweg in die Werkstatt.
+- **`3a_Ersatzteil_bestellen` (Ersatzteilbestellung):** Verfügbarkeit prüfen → Lager oder Lieferant → Lieferung abwarten (Frist 10 Tage) → Wareneingang prüfen.
 
-## Potenzielle Probleme
+## Behobene Probleme
 
 ### Formal (BPMN Quick Guide)
 
-- Die Startereignisse der Teilprozesse haben keine Namen.
-- Vor mehreren verzweigenden Gateways steht keine Aktivität, die die Entscheidung trifft. Das betrifft "Höhe des Schadens?" und "Innerhalb Garantie?".
-- Gateways folgen direkt aufeinander:
-  - Garantie → Herstellerfreigabe
-  - Spezialwerkzeug → Selbsteinbau
-- Namen enthalten Artikel: "Antwort der Versicherung abwarten", "Höhe des Schadens?".
-- Die Pools in den Teil-Dateien sind nach einer Abteilung benannt statt nur nach dem Teilnehmer.
+- Alle Startereignisse der Teilprozesse haben jetzt Namen.
+- Vor jedem verzweigenden Gateway steht eine Aktivität, die die Entscheidung trifft (neu: "Garantiezeitraum prüfen", "Schadenshöhe einschätzen" u. a.).
+- Gateways folgen nicht mehr direkt aufeinander. Zwischen Garantie und Herstellerfreigabe liegt "Garantiebedingungen prüfen", zwischen Spezialwerkzeug und Selbsteinbau "Kundenwunsch zum Einbau erfragen".
+- Namen ohne Artikel: "Versicherungsantwort abwarten", "Schadenshöhe?".
+- Die Pools in den Teil-Dateien heißen nur noch "E-Bike-Händler".
 
 ### Modellierung
 
-- Die Aufgaben haben keinen Typ (User, Manual oder Service Task).
-- Gateway-Ausgänge heißen Ja/Nein statt nach dem Ergebnis, z. B. "anerkannt/abgelehnt".
-- In `2_Kostenuebernahme_klaeren` kreuzen die Nachrichtenflüsse zum Hersteller einen Sequenzfluss.
-- Die Dateien sind als ausführbar markiert. Deshalb zeigt der Modeler Hinweise zu fehlenden technischen Angaben, z. B. Nachrichtennamen.
+- Alle Aufgaben haben einen Typ (User, Manual, Service, Send, Receive).
+- Gateway-Ausgänge sind nach dem Ergebnis benannt (z. B. "anerkannt/abgelehnt", "gering/hoch").
+- In `2_Kostenuebernahme_klaeren` liegt der Hersteller oben und die Versicherung unten, die Nachrichtenflüsse kreuzen keinen Sequenzfluss mehr. Das gilt für alle Dateien (per Skript geprüft).
+- Die Dateien sind nicht mehr als ausführbar markiert (`isExecutable="false"`), sodass der Modeler keine Hinweise zu fehlenden technischen Angaben mehr zeigt.
 
 ### Fachlich
 
-- Nach dem Kostenvoranschlag endet der Prozess. Was passiert, wenn der Kunde annimmt und selbst zahlt, fehlt.
-- Beim Hersteller wird ohne Frist gewartet. Auch bei der Versicherung gibt es keine Eskalation, die Erinnerungen laufen endlos weiter.
-- Für den Selbsteinbau gibt es keinen Rückweg, falls der Einbau scheitert oder das Teil falsch ist.
-- Gesetzliche Gewährleistung (Händler) und freiwillige Garantie (Hersteller) werden nicht unterschieden.
-- "Fehler klären" liegt in der Lane Kundenservice, obwohl die Diagnose in der Werkstatt stattfindet.
-- Bei hohem Schaden sind die Ersatzteilbeschaffung, ein Leihrad und Statusmeldungen an den Kunden nicht modelliert.
+- Kostenvoranschlag: Der Kunde entscheidet (Frist 14 Tage). Annahme führt in die Reparatur, Ablehnung oder Fristende beendet den Prozess.
+- Hersteller: Frist von 30 Tagen, danach "Antrag eskalieren". Versicherung: höchstens 3 Erinnerungen, nach 60 Tagen Eskalation.
+- Selbsteinbau: Der Kunde meldet das Ergebnis. Bei Misserfolg wird der Werkstatteinbau vereinbart, ohne Rückmeldung nach 21 Tagen endet der Teilprozess.
+- Gesetzliche Gewährleistung (Händler) wird vor der freiwilligen Garantie (Hersteller) geprüft.
+- "Fehler klären" liegt jetzt in der Lane Werkstatt.
+- Bei hohem Schaden laufen Statusmeldung, Leihrad und Ersatzteilbestellung (parallel) vor der Reparatur.
 
-## Feedback vom Professor
+## Feedback vom Professor (umgesetzt)
 
-| Kritikpunkt | Was gemeint ist | Möglicher Umbau |
-|---|---|---|
-| Mehrere Endpunkte in den Teilprozessen, weniger im Hauptprozess | Der Hauptprozess hat drei Endereignisse (Kostenvoranschlag versendet, Ersatzteil versendet, Reparatur abgeschlossen) | Die Varianten in die Teilprozesse verlagern. Im Hauptprozess die Wege über ein zusammenführendes Gateway zu einem Endereignis bündeln, z. B. "Beschwerde abgeschlossen" |
-| "Beschwerde eingegangen" detaillieren | Das Startereignis sagt nicht, wie die Beschwerde ankommt | Kanäle als eigene Startereignisse modellieren (Telefon, E-Mail, Filiale, Webformular) oder "Beschwerde aufnehmen" als Teilprozess ausführen (Kundendaten erfassen, Kaufbeleg prüfen, Fehlerbild dokumentieren) |
-| Ersatzteile bestellen detaillierter | "Ersatzteil bestellen" ist nur eine einzelne Aufgabe | Ausführen in: Verfügbarkeit prüfen → Lager oder Lieferant? → Bestellung auslösen → Lieferung abwarten (mit Frist) → Wareneingang prüfen |
-| Substantive bei Prozessnamen | Prozesse sollen als Substantiv benannt werden | Fehlerklärung, Kostenübernahmeprüfung, Versicherungsfallabwicklung, Ersatzteilbeschaffung, Beschwerdemanagement. Aufgaben bleiben laut Quick Guide Objekt + Verb (z. B. "Ersatzteil bestellen") |
+| Kritikpunkt | Umsetzung |
+|---|---|
+| Mehrere Endpunkte in den Teilprozessen, weniger im Hauptprozess | Varianten liegen in den Teilprozessen (z. B. vier Endereignisse in `3`). Der Hauptprozess hat zwei statt drei Enden: "Beschwerde abgeschlossen" (Reparatur oder Selbsteinbau) und "Beschwerde ohne Reparatur abgeschlossen" (Kostenvoranschlag abgelehnt). |
+| "Beschwerde eingegangen" detaillieren | Neuer Teilprozess `0a_Beschwerde_aufnehmen`: Kundendaten erfassen, Kaufbeleg prüfen, Fehlerbild dokumentieren |
+| Ersatzteile bestellen detaillierter | Neuer Teilprozess `3a_Ersatzteil_bestellen`: Verfügbarkeit prüfen, Lager oder Lieferant, Lieferung abwarten (mit Frist), Wareneingang prüfen |
+| Substantive bei Prozessnamen | Fehlerklärung, Kostenübernahmeprüfung, Versicherungsfallabwicklung, Ersatzteilbeschaffung, Ersatzteilbestellung, Beschwerdeaufnahme, Beschwerdemanagement. Aufgaben bleiben Objekt + Verb. |
 
-## Die Box "Kostenübernahme klären" kleiner machen
+## Die Box "Kostenübernahme klären"
 
-Die Box ist breiter als die Standardgröße von 100 × 80, weil unten fünf Nachrichtenflüsse zu Hersteller und Versicherung andocken.
+Die Box hat jetzt die Standardgröße 100 × 80. Im Hauptprozess sind nur noch vier Nachrichtenflüsse zu Hersteller und Versicherung eingezeichnet (je Partner eine Richtung pro Nachricht). Die Erinnerungen an die Versicherung sind in `2a_Versicherungsfall_abwickeln` zu sehen.
 
-- **Im Camunda Modeler:** Box anklicken und am Eckpunkt unten rechts auf etwa 100 × 80 ziehen. Die Nachrichtenflüsse bleiben verbunden, rücken aber zusammen. Danach die Andockpunkte und Beschriftungen von Hand nachziehen, damit sie sich nicht überlappen.
-- **Dauerhaft sauberer:** Im Hauptprozess weniger Nachrichtenflüsse zeigen, z. B. nur einen Fluss pro Partner und Richtung, oder einige Flüsse an der Seite der Box andocken. Die vollständige Kommunikation ist ohnehin in `2_Kostenuebernahme_klaeren` und `2a_Versicherungsfall_abwickeln` zu sehen.
+## Hinweis
+
+Das Layout der Diagramme wurde per Skript erzeugt und nur rechnerisch geprüft (keine Überlappungen, keine Kreuzung von Nachrichtenflüssen mit Sequenzflüssen). Ein einziger Sequenzfluss kreuzt einen anderen (im Hauptprozess "Einbau nicht erforderlich" und der parallele Join zur Reparatur). Beim ersten Öffnen im Camunda Modeler bitte Beschriftungen bei Bedarf von Hand nachziehen.

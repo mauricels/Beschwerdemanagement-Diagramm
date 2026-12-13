@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_BeschwerdeAufnehmen" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:process id="Process_BeschwerdeAufnehmen" name="Beschwerdeaufnahme" isExecutable="false">
+    <bpmn:startEvent id="Start_A" name="Beschwerde liegt vor">
+      <bpmn:outgoing>A_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_Kundendaten" name="Kundendaten erfassen">
+      <bpmn:incoming>A_1</bpmn:incoming>
+      <bpmn:outgoing>A_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_Kaufbeleg" name="Kaufbeleg prüfen">
+      <bpmn:incoming>A_2</bpmn:incoming>
+      <bpmn:outgoing>A_3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_Fehlerbild" name="Fehlerbild dokumentieren">
+      <bpmn:incoming>A_3</bpmn:incoming>
+      <bpmn:outgoing>A_4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_A" name="Beschwerde aufgenommen">
+      <bpmn:incoming>A_4</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="A_1" sourceRef="Start_A" targetRef="Task_Kundendaten" />
+    <bpmn:sequenceFlow id="A_2" sourceRef="Task_Kundendaten" targetRef="Task_Kaufbeleg" />
+    <bpmn:sequenceFlow id="A_3" sourceRef="Task_Kaufbeleg" targetRef="Task_Fehlerbild" />
+    <bpmn:sequenceFlow id="A_4" sourceRef="Task_Fehlerbild" targetRef="End_A" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_BeschwerdeAufnehmen">
+      <bpmndi:BPMNShape id="Start_A_di" bpmnElement="Start_A">
+        <dc:Bounds x="182" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="155" y="222" width="90" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Kundendaten_di" bpmnElement="Task_Kundendaten">
+        <dc:Bounds x="280" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Kaufbeleg_di" bpmnElement="Task_Kaufbeleg">
+        <dc:Bounds x="430" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Fehlerbild_di" bpmnElement="Task_Fehlerbild">
+        <dc:Bounds x="580" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_A_di" bpmnElement="End_A">
+        <dc:Bounds x="742" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="715" y="222" width="90" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="A_1_di" bpmnElement="A_1">
+        <di:waypoint x="218" y="200" />
+        <di:waypoint x="280" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="A_2_di" bpmnElement="A_2">
+        <di:waypoint x="380" y="200" />
+        <di:waypoint x="430" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="A_3_di" bpmnElement="A_3">
+        <di:waypoint x="530" y="200" />
+        <di:waypoint x="580" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="A_4_di" bpmnElement="A_4">
+        <di:waypoint x="680" y="200" />
+        <di:waypoint x="742" y="200" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
