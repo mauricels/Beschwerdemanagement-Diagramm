@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_Beschwerdemanagement" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_Beschwerdemanagement" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
   <bpmn:collaboration id="Collaboration_Process_Beschwerdemanagement">
     <bpmn:participant id="Participant_Kunde" name="Kunde" />
     <bpmn:participant id="Participant_Haendler" name="E-Bike-Händler" processRef="Process_Beschwerdemanagement" />
@@ -15,10 +15,11 @@
     <bpmn:messageFlow id="Msg_Meldung" name="Schadensmeldung" sourceRef="Call_KostenuebernahmeKlaeren" targetRef="Participant_Versicherung" />
     <bpmn:messageFlow id="Msg_VEntscheid" name="Entscheidung" sourceRef="Participant_Versicherung" targetRef="Call_KostenuebernahmeKlaeren" />
   </bpmn:collaboration>
-  <bpmn:process id="Process_Beschwerdemanagement" name="Beschwerdemanagement" isExecutable="false">
+  <bpmn:process id="Process_Beschwerdemanagement" name="Beschwerdemanagement" isExecutable="true" camunda:historyTimeToLive="180">
     <bpmn:laneSet id="LaneSet_Process_Beschwerdemanagement">
       <bpmn:lane id="Lane_Kundenservice" name="Kundenservice">
         <bpmn:flowNodeRef>Start_Beschwerde</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_BeschwerdeSpeichern</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Call_BeschwerdeAufnehmen</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_KV</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_KVAbwarten</bpmn:flowNodeRef>
@@ -51,33 +52,37 @@
     </bpmn:laneSet>
     <bpmn:startEvent id="Start_Beschwerde" name="Beschwerde per E-Mail oder Telefon eingegangen">
       <bpmn:outgoing>M_01</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="Start_Beschwerde_ED" />
+      <bpmn:messageEventDefinition id="Start_Beschwerde_ED" messageRef="Message_BeschwerdeEingegangen" />
     </bpmn:startEvent>
-    <bpmn:callActivity id="Call_BeschwerdeAufnehmen" name="Beschwerde aufnehmen" calledElement="Process_BeschwerdeAufnehmen">
-      <bpmn:extensionElements><zeebe:calledElement processId="Process_BeschwerdeAufnehmen" propagateAllChildVariables="false" /></bpmn:extensionElements>
+    <bpmn:serviceTask id="Task_BeschwerdeSpeichern" name="Beschwerde speichern" camunda:type="external" camunda:topic="beschwerde-speichern">
       <bpmn:incoming>M_01</bpmn:incoming>
+      <bpmn:outgoing>M_01b</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:callActivity id="Call_BeschwerdeAufnehmen" name="Beschwerde aufnehmen" calledElement="Process_BeschwerdeAufnehmen">
+      <bpmn:extensionElements><camunda:in businessKey="#{execution.processBusinessKey}" /><camunda:in variables="all" /><camunda:out variables="all" /></bpmn:extensionElements>
+      <bpmn:incoming>M_01b</bpmn:incoming>
       <bpmn:outgoing>M_02</bpmn:outgoing>
     </bpmn:callActivity>
     <bpmn:callActivity id="Call_FehlerKlaeren" name="Fehler klären" calledElement="Process_FehlerKlaeren">
-      <bpmn:extensionElements><zeebe:calledElement processId="Process_FehlerKlaeren" propagateAllChildVariables="false" /></bpmn:extensionElements>
+      <bpmn:extensionElements><camunda:in businessKey="#{execution.processBusinessKey}" /><camunda:in variables="all" /><camunda:out variables="all" /></bpmn:extensionElements>
       <bpmn:incoming>M_02</bpmn:incoming>
       <bpmn:outgoing>M_03</bpmn:outgoing>
     </bpmn:callActivity>
     <bpmn:callActivity id="Call_KostenuebernahmeKlaeren" name="Kostenübernahme klären" calledElement="Process_KostenuebernahmeKlaeren">
-      <bpmn:extensionElements><zeebe:calledElement processId="Process_KostenuebernahmeKlaeren" propagateAllChildVariables="false" /></bpmn:extensionElements>
+      <bpmn:extensionElements><camunda:in businessKey="#{execution.processBusinessKey}" /><camunda:in variables="all" /><camunda:out variables="all" /></bpmn:extensionElements>
       <bpmn:incoming>M_03</bpmn:incoming>
       <bpmn:outgoing>M_04</bpmn:outgoing>
     </bpmn:callActivity>
-    <bpmn:exclusiveGateway id="GW_Gedeckt" name="Kosten gedeckt?">
+    <bpmn:exclusiveGateway id="GW_Gedeckt" name="Kosten gedeckt?" default="M_Gedeckt_Nein">
       <bpmn:incoming>M_04</bpmn:incoming>
       <bpmn:outgoing>M_Gedeckt_Nein</bpmn:outgoing>
       <bpmn:outgoing>M_Gedeckt_Ja</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:sendTask id="Task_KV" name="Kostenvoranschlag senden">
+    <bpmn:sendTask id="Task_KV" name="Kostenvoranschlag senden" camunda:type="external" camunda:topic="kostenvoranschlag-senden">
       <bpmn:incoming>M_Gedeckt_Nein</bpmn:incoming>
       <bpmn:outgoing>M_05</bpmn:outgoing>
     </bpmn:sendTask>
-    <bpmn:receiveTask id="Task_KVAbwarten" name="Kundenentscheidung abwarten">
+    <bpmn:receiveTask id="Task_KVAbwarten" name="Kundenentscheidung abwarten" messageRef="Message_Kundenentscheidung">
       <bpmn:incoming>M_05</bpmn:incoming>
       <bpmn:outgoing>M_05b</bpmn:outgoing>
     </bpmn:receiveTask>
@@ -85,7 +90,7 @@
       <bpmn:outgoing>M_05c</bpmn:outgoing>
       <bpmn:timerEventDefinition id="Timer_KV_ED"><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P14D</bpmn:timeDuration></bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
-    <bpmn:exclusiveGateway id="GW_Angenommen" name="Kostenvoranschlag angenommen?">
+    <bpmn:exclusiveGateway id="GW_Angenommen" name="Kostenvoranschlag angenommen?" default="M_KV_Nein">
       <bpmn:incoming>M_05b</bpmn:incoming>
       <bpmn:outgoing>M_KV_Ja</bpmn:outgoing>
       <bpmn:outgoing>M_KV_Nein</bpmn:outgoing>
@@ -99,20 +104,21 @@
       <bpmn:incoming>M_05d</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:userTask id="Task_Schaden" name="Schadenshöhe einschätzen">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="schadenHoch" label="Schaden hoch?" type="boolean" /><camunda:formField id="spezialwerkzeugNoetig" label="Spezialwerkzeug für Einbau nötig?" type="boolean" /></camunda:formData></bpmn:extensionElements>
       <bpmn:incoming>M_Gedeckt_Ja</bpmn:incoming>
       <bpmn:outgoing>M_06</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:exclusiveGateway id="GW_Schaden" name="Schadenshöhe?">
+    <bpmn:exclusiveGateway id="GW_Schaden" name="Schadenshöhe?" default="M_Schaden_Gering">
       <bpmn:incoming>M_06</bpmn:incoming>
       <bpmn:outgoing>M_Schaden_Gering</bpmn:outgoing>
       <bpmn:outgoing>M_Schaden_Hoch</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:callActivity id="Call_ErsatzteilloesungFestlegen" name="Ersatzteillösung festlegen" calledElement="Process_ErsatzteilloesungFestlegen">
-      <bpmn:extensionElements><zeebe:calledElement processId="Process_ErsatzteilloesungFestlegen" propagateAllChildVariables="false" /></bpmn:extensionElements>
+      <bpmn:extensionElements><camunda:in businessKey="#{execution.processBusinessKey}" /><camunda:in variables="all" /><camunda:out variables="all" /></bpmn:extensionElements>
       <bpmn:incoming>M_Schaden_Gering</bpmn:incoming>
       <bpmn:outgoing>M_07</bpmn:outgoing>
     </bpmn:callActivity>
-    <bpmn:exclusiveGateway id="GW_Einbau" name="Einbau in Werkstatt erforderlich?">
+    <bpmn:exclusiveGateway id="GW_Einbau" name="Einbau in Werkstatt erforderlich?" default="M_Einbau_Nein">
       <bpmn:incoming>M_07</bpmn:incoming>
       <bpmn:outgoing>M_Einbau_Ja</bpmn:outgoing>
       <bpmn:outgoing>M_Einbau_Nein</bpmn:outgoing>
@@ -131,7 +137,7 @@
       <bpmn:outgoing>M_08c</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:callActivity id="Call_ErsatzteilBestellen" name="Ersatzteil bestellen" calledElement="Process_ErsatzteilBestellen">
-      <bpmn:extensionElements><zeebe:calledElement processId="Process_ErsatzteilBestellen" propagateAllChildVariables="false" /></bpmn:extensionElements>
+      <bpmn:extensionElements><camunda:in businessKey="#{execution.processBusinessKey}" /><camunda:in variables="all" /><camunda:out variables="all" /></bpmn:extensionElements>
       <bpmn:incoming>M_08b</bpmn:incoming>
       <bpmn:outgoing>M_08d</bpmn:outgoing>
     </bpmn:callActivity>
@@ -150,7 +156,7 @@
       <bpmn:incoming>M_10</bpmn:incoming>
       <bpmn:outgoing>M_11</bpmn:outgoing>
     </bpmn:manualTask>
-    <bpmn:sendTask id="Task_Uebergabe" name="E-Bike übergeben und abrechnen">
+    <bpmn:sendTask id="Task_Uebergabe" name="E-Bike übergeben und abrechnen" camunda:type="external" camunda:topic="ebike-uebergeben">
       <bpmn:incoming>M_11</bpmn:incoming>
       <bpmn:outgoing>M_12</bpmn:outgoing>
     </bpmn:sendTask>
@@ -162,23 +168,24 @@
     <bpmn:endEvent id="End_Fertig" name="Beschwerde abgeschlossen">
       <bpmn:incoming>M_13</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:sequenceFlow id="M_01" sourceRef="Start_Beschwerde" targetRef="Call_BeschwerdeAufnehmen" />
+    <bpmn:sequenceFlow id="M_01" sourceRef="Start_Beschwerde" targetRef="Task_BeschwerdeSpeichern" />
+    <bpmn:sequenceFlow id="M_01b" sourceRef="Task_BeschwerdeSpeichern" targetRef="Call_BeschwerdeAufnehmen" />
     <bpmn:sequenceFlow id="M_02" sourceRef="Call_BeschwerdeAufnehmen" targetRef="Call_FehlerKlaeren" />
     <bpmn:sequenceFlow id="M_03" sourceRef="Call_FehlerKlaeren" targetRef="Call_KostenuebernahmeKlaeren" />
     <bpmn:sequenceFlow id="M_04" sourceRef="Call_KostenuebernahmeKlaeren" targetRef="GW_Gedeckt" />
     <bpmn:sequenceFlow id="M_Gedeckt_Nein" name="nicht gedeckt" sourceRef="GW_Gedeckt" targetRef="Task_KV" />
-    <bpmn:sequenceFlow id="M_Gedeckt_Ja" name="gedeckt" sourceRef="GW_Gedeckt" targetRef="Task_Schaden" />
+    <bpmn:sequenceFlow id="M_Gedeckt_Ja" name="gedeckt" sourceRef="GW_Gedeckt" targetRef="Task_Schaden"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${kostenGedeckt}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="M_05" sourceRef="Task_KV" targetRef="Task_KVAbwarten" />
     <bpmn:sequenceFlow id="M_05b" sourceRef="Task_KVAbwarten" targetRef="GW_Angenommen" />
     <bpmn:sequenceFlow id="M_05c" sourceRef="Timer_KV" targetRef="GW_JoinKV" />
-    <bpmn:sequenceFlow id="M_KV_Ja" name="angenommen" sourceRef="GW_Angenommen" targetRef="GW_JoinR" />
+    <bpmn:sequenceFlow id="M_KV_Ja" name="angenommen" sourceRef="GW_Angenommen" targetRef="GW_JoinR"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${execution.getVariable('kvAngenommen') == true}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="M_KV_Nein" name="abgelehnt" sourceRef="GW_Angenommen" targetRef="GW_JoinKV" />
     <bpmn:sequenceFlow id="M_05d" sourceRef="GW_JoinKV" targetRef="End_KV" />
     <bpmn:sequenceFlow id="M_06" sourceRef="Task_Schaden" targetRef="GW_Schaden" />
     <bpmn:sequenceFlow id="M_Schaden_Gering" name="gering" sourceRef="GW_Schaden" targetRef="Call_ErsatzteilloesungFestlegen" />
-    <bpmn:sequenceFlow id="M_Schaden_Hoch" name="hoch" sourceRef="GW_Schaden" targetRef="Task_Status" />
+    <bpmn:sequenceFlow id="M_Schaden_Hoch" name="hoch" sourceRef="GW_Schaden" targetRef="Task_Status"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${schadenHoch}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="M_07" sourceRef="Call_ErsatzteilloesungFestlegen" targetRef="GW_Einbau" />
-    <bpmn:sequenceFlow id="M_Einbau_Ja" name="erforderlich" sourceRef="GW_Einbau" targetRef="GW_JoinR" />
+    <bpmn:sequenceFlow id="M_Einbau_Ja" name="erforderlich" sourceRef="GW_Einbau" targetRef="GW_JoinR"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${einbauWerkstatt}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="M_Einbau_Nein" name="nicht erforderlich" sourceRef="GW_Einbau" targetRef="GW_JoinEnd" />
     <bpmn:sequenceFlow id="M_08" sourceRef="Task_Status" targetRef="GW_Fork" />
     <bpmn:sequenceFlow id="M_08a" sourceRef="GW_Fork" targetRef="Task_Leihrad" />
@@ -191,6 +198,8 @@
     <bpmn:sequenceFlow id="M_12" sourceRef="Task_Uebergabe" targetRef="GW_JoinEnd" />
     <bpmn:sequenceFlow id="M_13" sourceRef="GW_JoinEnd" targetRef="End_Fertig" />
   </bpmn:process>
+  <bpmn:message id="Message_BeschwerdeEingegangen" name="BeschwerdeEingegangen" />
+  <bpmn:message id="Message_Kundenentscheidung" name="Kundenentscheidung" />
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_Process_Beschwerdemanagement">
       <bpmndi:BPMNShape id="Participant_Kunde_di" bpmnElement="Participant_Kunde" isHorizontal="true">
@@ -220,8 +229,11 @@
           <dc:Bounds x="195" y="262" width="90" height="58" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Call_BeschwerdeAufnehmen_di" bpmnElement="Call_BeschwerdeAufnehmen">
+      <bpmndi:BPMNShape id="Task_BeschwerdeSpeichern_di" bpmnElement="Task_BeschwerdeSpeichern">
         <dc:Bounds x="300" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Call_BeschwerdeAufnehmen_di" bpmnElement="Call_BeschwerdeAufnehmen">
+        <dc:Bounds x="450" y="200" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Call_FehlerKlaeren_di" bpmnElement="Call_FehlerKlaeren">
         <dc:Bounds x="450" y="440" width="100" height="80" />
@@ -317,9 +329,12 @@
         <di:waypoint x="258" y="240" />
         <di:waypoint x="300" y="240" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="M_02_di" bpmnElement="M_02">
+      <bpmndi:BPMNEdge id="M_01b_di" bpmnElement="M_01b">
         <di:waypoint x="400" y="240" />
-        <di:waypoint x="500" y="240" />
+        <di:waypoint x="450" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M_02_di" bpmnElement="M_02">
+        <di:waypoint x="500" y="280" />
         <di:waypoint x="500" y="440" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="M_03_di" bpmnElement="M_03">

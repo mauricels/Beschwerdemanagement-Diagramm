@@ -1,6 +1,6 @@
 # Zusammenfassung, behobene Probleme und Feedback
 
-Stand: Camunda-8-Version mit sieben Dateien, die über Aufruf-Aktivitäten (Call Activities) verknüpft sind. Alle unten aufgeführten Punkte sind im Modell umgesetzt.
+Stand: sieben Dateien in `bpmn/`, die über Aufruf-Aktivitäten (Call Activities) verknüpft sind. Seit dem Meilenstein-Durchstich liegen sie im CIB-seven-/Camunda-7-Format vor und sind ausführbar (siehe Abschnitt „Technische Umsetzung“). Alle unten aufgeführten Punkte sind im Modell umgesetzt.
 
 ## Zusammenfassung
 
@@ -32,7 +32,7 @@ Das Modell beschreibt, wie ein E-Bike-Händler eine Kundenreklamation bearbeitet
 - Alle Aufgaben haben einen Typ (User, Manual, Service, Send, Receive).
 - Gateway-Ausgänge sind nach dem Ergebnis benannt (z. B. "anerkannt/abgelehnt", "gering/hoch").
 - In `2_Kostenuebernahme_klaeren` liegt der Hersteller oben und die Versicherung unten, die Nachrichtenflüsse kreuzen keinen Sequenzfluss mehr. Das gilt für alle Dateien (per Skript geprüft).
-- Die Dateien sind nicht mehr als ausführbar markiert (`isExecutable="false"`), sodass der Modeler keine Hinweise zu fehlenden technischen Angaben mehr zeigt.
+- ~~Die Dateien sind nicht als ausführbar markiert.~~ Überholt: Für den Durchstich sind alle Modelle ausführbar (siehe unten).
 
 ### Fachlich
 
@@ -59,3 +59,13 @@ Die Box hat jetzt die Standardgröße 100 × 80. Im Hauptprozess sind nur noch v
 ## Hinweis
 
 Das Layout der Diagramme wurde per Skript erzeugt und nur rechnerisch geprüft (keine Überlappungen, keine Kreuzung von Nachrichtenflüssen mit Sequenzflüssen). Ein einziger Sequenzfluss kreuzt einen anderen (im Hauptprozess "Einbau nicht erforderlich" und der parallele Join zur Reparatur). Beim ersten Öffnen im Camunda Modeler bitte Beschriftungen bei Bedarf von Hand nachziehen.
+
+## Technische Umsetzung (Durchstich)
+
+- Format von Camunda 8 (Zeebe) auf CIB seven (Camunda 7) umgestellt: `camunda`-Namespace, `isExecutable="true"`, `historyTimeToLive`.
+- Neuer Service-Task **„Beschwerde speichern“** im Hauptprozess direkt nach dem Startereignis.
+- Nachrichten definiert: `BeschwerdeEingegangen` (Start), `Herstellerentscheidung`, `Kundenentscheidung`, `Versicherungsantwort`, `Einbaumeldung`, `LieferungEingetroffen`.
+- Service- und Sende-Aufgaben als External Tasks mit Topic (z. B. `garantieantrag-senden`).
+- Gateways: Bedingung auf dem Ja-Zweig, der andere Zweig ist Default-Fluss. Die Werte kommen aus Formularfeldern der User-Tasks
+  oder aus Listenern an den Endereignissen der Teilprozesse (`kostenGedeckt`, `deckungszusage`, `einbauWerkstatt`).
+- Aufruf-Aktivitäten reichen alle Variablen und den Business Key hin und zurück.

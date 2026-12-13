@@ -1,35 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_ErsatzteilloesungFestlegen" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_ErsatzteilloesungFestlegen" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
   <bpmn:collaboration id="Collaboration_Process_ErsatzteilloesungFestlegen">
     <bpmn:participant id="Participant_Kunde" name="Kunde" />
     <bpmn:participant id="Participant_Haendler" name="E-Bike-Händler" processRef="Process_ErsatzteilloesungFestlegen" />
     <bpmn:messageFlow id="Msg_Teil" name="Ersatzteil + Anleitung" sourceRef="Task_Versand" targetRef="Participant_Kunde" />
     <bpmn:messageFlow id="Msg_Einbau" name="Einbaumeldung" sourceRef="Participant_Kunde" targetRef="Catch_Meldung" />
   </bpmn:collaboration>
-  <bpmn:process id="Process_ErsatzteilloesungFestlegen" name="Ersatzteilbeschaffung" isExecutable="false">
+  <bpmn:process id="Process_ErsatzteilloesungFestlegen" name="Ersatzteilbeschaffung" isExecutable="true" camunda:historyTimeToLive="180">
     <bpmn:startEvent id="Start_E" name="Ersatzteillösung angefordert">
       <bpmn:outgoing>E_1</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:callActivity id="Call_ErsatzteilBestellen" name="Ersatzteil bestellen" calledElement="Process_ErsatzteilBestellen">
-      <bpmn:extensionElements><zeebe:calledElement processId="Process_ErsatzteilBestellen" propagateAllChildVariables="false" /></bpmn:extensionElements>
+      <bpmn:extensionElements><camunda:in businessKey="#{execution.processBusinessKey}" /><camunda:in variables="all" /><camunda:out variables="all" /></bpmn:extensionElements>
       <bpmn:incoming>E_1</bpmn:incoming>
       <bpmn:outgoing>E_2</bpmn:outgoing>
     </bpmn:callActivity>
-    <bpmn:exclusiveGateway id="GW_Werkzeug" name="Spezialwerkzeug für Einbau nötig?">
+    <bpmn:exclusiveGateway id="GW_Werkzeug" name="Spezialwerkzeug für Einbau nötig?" default="E_Werkzeug_Nein">
       <bpmn:incoming>E_2</bpmn:incoming>
       <bpmn:outgoing>E_Werkzeug_Ja</bpmn:outgoing>
       <bpmn:outgoing>E_Werkzeug_Nein</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:userTask id="Task_Wunsch" name="Kundenwunsch zum Einbau erfragen">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="selbsteinbauGewuenscht" label="Selbsteinbau gewünscht?" type="boolean" /></camunda:formData></bpmn:extensionElements>
       <bpmn:incoming>E_Werkzeug_Nein</bpmn:incoming>
       <bpmn:outgoing>E_3</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:exclusiveGateway id="GW_Selbst" name="Selbsteinbau gewünscht?">
+    <bpmn:exclusiveGateway id="GW_Selbst" name="Selbsteinbau gewünscht?" default="E_Selbst_Nein">
       <bpmn:incoming>E_3</bpmn:incoming>
       <bpmn:outgoing>E_Selbst_Ja</bpmn:outgoing>
       <bpmn:outgoing>E_Selbst_Nein</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:sendTask id="Task_Versand" name="Ersatzteil mit Anleitung senden">
+    <bpmn:sendTask id="Task_Versand" name="Ersatzteil mit Anleitung senden" camunda:type="external" camunda:topic="ersatzteil-versenden">
       <bpmn:incoming>E_Selbst_Ja</bpmn:incoming>
       <bpmn:outgoing>E_4</bpmn:outgoing>
     </bpmn:sendTask>
@@ -41,24 +42,28 @@
     <bpmn:intermediateCatchEvent id="Catch_Meldung" name="Einbaumeldung erhalten">
       <bpmn:incoming>E_5</bpmn:incoming>
       <bpmn:outgoing>E_7</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="Catch_Meldung_ED" />
+      <bpmn:messageEventDefinition id="Catch_Meldung_ED" messageRef="Message_Einbaumeldung" />
     </bpmn:intermediateCatchEvent>
     <bpmn:userTask id="Task_Pruefen" name="Einbaumeldung prüfen">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="einbauErfolgreich" label="Einbau erfolgreich?" type="boolean" /></camunda:formData></bpmn:extensionElements>
       <bpmn:incoming>E_7</bpmn:incoming>
       <bpmn:outgoing>E_8</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:exclusiveGateway id="GW_Erfolg" name="Einbau erfolgreich?">
+    <bpmn:exclusiveGateway id="GW_Erfolg" name="Einbau erfolgreich?" default="E_Erfolg_Nein">
       <bpmn:incoming>E_8</bpmn:incoming>
       <bpmn:outgoing>E_Erfolg_Ja</bpmn:outgoing>
       <bpmn:outgoing>E_Erfolg_Nein</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_Selbst" name="Selbsteinbau abgeschlossen">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('einbauWerkstatt', false)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>E_Erfolg_Ja</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:endEvent id="End_W1" name="Einbau in Werkstatt erforderlich">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('einbauWerkstatt', true)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>E_Werkzeug_Ja</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:endEvent id="End_W2" name="Einbau in Werkstatt erforderlich">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('einbauWerkstatt', true)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>E_Selbst_Nein</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:intermediateCatchEvent id="Catch_Frist" name="Frist von 21 Tagen verstrichen">
@@ -67,6 +72,7 @@
       <bpmn:timerEventDefinition id="Catch_Frist_ED"><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P21D</bpmn:timeDuration></bpmn:timerEventDefinition>
     </bpmn:intermediateCatchEvent>
     <bpmn:endEvent id="End_Frist" name="Selbsteinbau ohne Rückmeldung abgeschlossen">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('einbauWerkstatt', false)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>E_10</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:userTask id="Task_WerkstattVereinbaren" name="Werkstatteinbau vereinbaren">
@@ -74,25 +80,27 @@
       <bpmn:outgoing>E_9</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:endEvent id="End_W3" name="Einbau in Werkstatt erforderlich">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('einbauWerkstatt', true)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>E_9</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="E_1" sourceRef="Start_E" targetRef="Call_ErsatzteilBestellen" />
     <bpmn:sequenceFlow id="E_2" sourceRef="Call_ErsatzteilBestellen" targetRef="GW_Werkzeug" />
-    <bpmn:sequenceFlow id="E_Werkzeug_Ja" name="nötig" sourceRef="GW_Werkzeug" targetRef="End_W1" />
+    <bpmn:sequenceFlow id="E_Werkzeug_Ja" name="nötig" sourceRef="GW_Werkzeug" targetRef="End_W1"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${execution.getVariable('spezialwerkzeugNoetig') == true}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="E_Werkzeug_Nein" name="nicht nötig" sourceRef="GW_Werkzeug" targetRef="Task_Wunsch" />
     <bpmn:sequenceFlow id="E_3" sourceRef="Task_Wunsch" targetRef="GW_Selbst" />
-    <bpmn:sequenceFlow id="E_Selbst_Ja" name="gewünscht" sourceRef="GW_Selbst" targetRef="Task_Versand" />
+    <bpmn:sequenceFlow id="E_Selbst_Ja" name="gewünscht" sourceRef="GW_Selbst" targetRef="Task_Versand"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${selbsteinbauGewuenscht}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="E_Selbst_Nein" name="nicht gewünscht" sourceRef="GW_Selbst" targetRef="End_W2" />
     <bpmn:sequenceFlow id="E_4" sourceRef="Task_Versand" targetRef="GW_Event" />
     <bpmn:sequenceFlow id="E_5" sourceRef="GW_Event" targetRef="Catch_Meldung" />
     <bpmn:sequenceFlow id="E_6" sourceRef="GW_Event" targetRef="Catch_Frist" />
     <bpmn:sequenceFlow id="E_7" sourceRef="Catch_Meldung" targetRef="Task_Pruefen" />
     <bpmn:sequenceFlow id="E_8" sourceRef="Task_Pruefen" targetRef="GW_Erfolg" />
-    <bpmn:sequenceFlow id="E_Erfolg_Ja" name="erfolgreich" sourceRef="GW_Erfolg" targetRef="End_Selbst" />
+    <bpmn:sequenceFlow id="E_Erfolg_Ja" name="erfolgreich" sourceRef="GW_Erfolg" targetRef="End_Selbst"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${einbauErfolgreich}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="E_Erfolg_Nein" name="fehlgeschlagen" sourceRef="GW_Erfolg" targetRef="Task_WerkstattVereinbaren" />
     <bpmn:sequenceFlow id="E_9" sourceRef="Task_WerkstattVereinbaren" targetRef="End_W3" />
     <bpmn:sequenceFlow id="E_10" sourceRef="Catch_Frist" targetRef="End_Frist" />
   </bpmn:process>
+  <bpmn:message id="Message_Einbaumeldung" name="Einbaumeldung" />
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_Process_ErsatzteilloesungFestlegen">
       <bpmndi:BPMNShape id="Participant_Kunde_di" bpmnElement="Participant_Kunde" isHorizontal="true">

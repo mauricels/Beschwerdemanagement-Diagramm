@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_BeschwerdeAufnehmen" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
-  <bpmn:process id="Process_BeschwerdeAufnehmen" name="Beschwerdeaufnahme" isExecutable="false">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_BeschwerdeAufnehmen" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:process id="Process_BeschwerdeAufnehmen" name="Beschwerdeaufnahme" isExecutable="true" camunda:historyTimeToLive="180">
     <bpmn:startEvent id="Start_A" name="Beschwerde liegt vor">
       <bpmn:outgoing>A_1</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:userTask id="Task_Kundendaten" name="Kundendaten erfassen">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="kundeName" label="Kunde" type="string" /><camunda:formField id="kundeEmail" label="E-Mail" type="string" /><camunda:formField id="produkt" label="Produkt" type="string" /><camunda:formField id="kategorie" label="Kategorie (AKKU, MOTOR, RAHMEN, SONSTIGES)" type="string" /></camunda:formData></bpmn:extensionElements>
       <bpmn:incoming>A_1</bpmn:incoming>
       <bpmn:outgoing>A_2</bpmn:outgoing>
     </bpmn:userTask>
@@ -13,6 +14,7 @@
       <bpmn:outgoing>A_3</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:userTask id="Task_Fehlerbild" name="Fehlerbild dokumentieren">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="beschreibung" label="Fehlerbild" type="string" /></camunda:formData></bpmn:extensionElements>
       <bpmn:incoming>A_3</bpmn:incoming>
       <bpmn:outgoing>A_4</bpmn:outgoing>
     </bpmn:userTask>

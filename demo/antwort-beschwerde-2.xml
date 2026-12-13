@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generiert mit Claude (KI). Verantwortlich: <Name>
+     Beispiel-Antwort des Herstellers (Backend-Simulation über Dateisystem).
+     Für die Demo nach daten/in/hersteller-antwort/ kopieren und beschwerdeId anpassen. -->
+<herstellerAntwort>
+  <beschwerdeId>2</beschwerdeId>
+  <anerkannt>false</anerkannt>
+  <kommentar>Motor durch Fremdeingriff beschädigt</kommentar>
+</herstellerAntwort>

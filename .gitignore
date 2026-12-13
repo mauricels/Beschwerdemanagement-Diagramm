@@ -1,1 +1,3 @@
 .DS_Store
+# Laufzeitdaten der Camel-Routen
+daten/

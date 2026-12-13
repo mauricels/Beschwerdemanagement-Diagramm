@@ -1,0 +1,81 @@
+{
+  "info": {
+    "name": "Beschwerdemanagement – Durchstich",
+    "description": "Generiert mit Claude (KI). Verantwortlich: <Name>\n\nDemo-Requests in der Reihenfolge des Demo-Ablaufs (siehe README). Variablen: app (Quarkus), engine (CIB seven REST), amq (ActiveMQ-Webkonsole).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "app", "value": "http://localhost:8088" },
+    { "key": "engine", "value": "http://localhost:8080/engine-rest" },
+    { "key": "amq", "value": "http://localhost:8161" },
+    { "key": "beschwerdeId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1a Beschwerde einreichen (AKKU -> XML-Datei)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{app}}/beschwerden",
+        "body": { "mode": "raw", "raw": "{\n  \"kundeName\": \"Max Muster\",\n  \"kundeEmail\": \"max@example.org\",\n  \"produkt\": \"E-Bike Trekking 500\",\n  \"kategorie\": \"AKKU\",\n  \"beschreibung\": \"Akku lädt nicht mehr vollständig\",\n  \"kanal\": \"EMAIL\"\n}" }
+      }
+    },
+    {
+      "name": "1b Beschwerde einreichen (MOTOR -> DB-Tabelle)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{app}}/beschwerden",
+        "body": { "mode": "raw", "raw": "{\n  \"kundeName\": \"Erika Beispiel\",\n  \"kundeEmail\": \"erika@example.org\",\n  \"produkt\": \"E-Bike Trekking 500\",\n  \"kategorie\": \"MOTOR\",\n  \"beschreibung\": \"Motor setzt bei Steigung aus\",\n  \"kanal\": \"TELEFON\"\n}" }
+      }
+    },
+    {
+      "name": "1c Beschwerde einreichen (RAHMEN -> JSON-Datei)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{app}}/beschwerden",
+        "body": { "mode": "raw", "raw": "{\n  \"kundeName\": \"Jonas Test\",\n  \"kundeEmail\": \"jonas@example.org\",\n  \"produkt\": \"E-Bike Trekking 500\",\n  \"kategorie\": \"RAHMEN\",\n  \"beschreibung\": \"Riss am Rahmen\",\n  \"kanal\": \"EMAIL\"\n}" }
+      }
+    },
+    {
+      "name": "2 Alle Beschwerden (DB)",
+      "request": { "method": "GET", "url": "{{app}}/beschwerden" }
+    },
+    {
+      "name": "3 Eine Beschwerde (Status prüfen)",
+      "request": { "method": "GET", "url": "{{app}}/beschwerden/{{beschwerdeId}}" }
+    },
+    {
+      "name": "4 DB-Tabelle garantieantrag_motor (Camel-Ziel)",
+      "request": { "method": "GET", "url": "{{app}}/beschwerden/garantieantraege-motor" }
+    },
+    {
+      "name": "5 Herstellerantwort in JMS-Queue schreiben (Backend-Simulation)",
+      "request": {
+        "method": "POST",
+        "auth": { "type": "basic", "basic": [ { "key": "username", "value": "admin" }, { "key": "password", "value": "admin" } ] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{amq}}/api/message/hersteller.antwort?type=queue",
+        "body": { "mode": "raw", "raw": "{\n  \"beschwerdeId\": {{beschwerdeId}},\n  \"anerkannt\": true,\n  \"kommentar\": \"Zellendefekt, Garantie greift\"\n}" }
+      }
+    },
+    {
+      "name": "6 Esper-Alarme (3 Beschwerden zum selben Produkt in 24h)",
+      "request": { "method": "GET", "url": "{{app}}/alarme" }
+    },
+    {
+      "name": "7 Engine: offene User-Tasks",
+      "request": { "method": "GET", "url": "{{engine}}/task" }
+    },
+    {
+      "name": "8 Engine: Prozesse, die auf die Herstellerentscheidung warten",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{engine}}/execution",
+        "body": { "mode": "raw", "raw": "{ \"messageEventSubscriptionName\": \"Herstellerentscheidung\" }" }
+      }
+    }
+  ]
+}

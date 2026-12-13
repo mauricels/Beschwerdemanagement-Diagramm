@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_FehlerKlaeren" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
-  <bpmn:process id="Process_FehlerKlaeren" name="Fehlerklärung" isExecutable="false">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_FehlerKlaeren" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:process id="Process_FehlerKlaeren" name="Fehlerklärung" isExecutable="true" camunda:historyTimeToLive="180">
     <bpmn:startEvent id="Start_F" name="Fehlerklärung angefordert">
       <bpmn:outgoing>F_F1</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:serviceTask id="Task_Auslesen" name="Fehlerspeicher auslesen">
+    <bpmn:serviceTask id="Task_Auslesen" name="Fehlerspeicher auslesen" camunda:type="external" camunda:topic="fehlerspeicher-auslesen">
       <bpmn:incoming>F_F1</bpmn:incoming>
       <bpmn:outgoing>F_F2</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="GW_Bekannt" name="Bekannter Fehler?">
+    <bpmn:exclusiveGateway id="GW_Bekannt" name="Bekannter Fehler?" default="F_Bekannt_Nein">
       <bpmn:incoming>F_F2</bpmn:incoming>
       <bpmn:outgoing>F_Bekannt_Ja</bpmn:outgoing>
       <bpmn:outgoing>F_Bekannt_Nein</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="Task_Loesung" name="Bekannte Lösung aus Datenbank auslesen">
+    <bpmn:serviceTask id="Task_Loesung" name="Bekannte Lösung aus Datenbank auslesen" camunda:type="external" camunda:topic="loesung-auslesen">
       <bpmn:incoming>F_Bekannt_Ja</bpmn:incoming>
       <bpmn:outgoing>F_F3</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -21,7 +21,7 @@
       <bpmn:incoming>F_Bekannt_Nein</bpmn:incoming>
       <bpmn:outgoing>F_F4</bpmn:outgoing>
     </bpmn:manualTask>
-    <bpmn:serviceTask id="Task_Speichern" name="Neue Lösung in Datenbank speichern">
+    <bpmn:serviceTask id="Task_Speichern" name="Neue Lösung in Datenbank speichern" camunda:type="external" camunda:topic="loesung-speichern">
       <bpmn:incoming>F_F4</bpmn:incoming>
       <bpmn:outgoing>F_F4b</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -35,7 +35,7 @@
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="F_F1" sourceRef="Start_F" targetRef="Task_Auslesen" />
     <bpmn:sequenceFlow id="F_F2" sourceRef="Task_Auslesen" targetRef="GW_Bekannt" />
-    <bpmn:sequenceFlow id="F_Bekannt_Ja" name="bekannt" sourceRef="GW_Bekannt" targetRef="Task_Loesung" />
+    <bpmn:sequenceFlow id="F_Bekannt_Ja" name="bekannt" sourceRef="GW_Bekannt" targetRef="Task_Loesung"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${execution.getVariable('fehlerBekannt') == true}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_Bekannt_Nein" name="unbekannt" sourceRef="GW_Bekannt" targetRef="Task_Diagnose" />
     <bpmn:sequenceFlow id="F_F3" sourceRef="Task_Loesung" targetRef="GW_JoinF" />
     <bpmn:sequenceFlow id="F_F4" sourceRef="Task_Diagnose" targetRef="Task_Speichern" />

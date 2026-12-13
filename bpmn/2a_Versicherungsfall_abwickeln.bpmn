@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_VersicherungsfallAbwickeln" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_VersicherungsfallAbwickeln" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
   <bpmn:collaboration id="Collaboration_Process_VersicherungsfallAbwickeln">
     <bpmn:participant id="Participant_Versicherung" name="Versicherung" />
     <bpmn:participant id="Participant_Haendler" name="E-Bike-Händler" processRef="Process_VersicherungsfallAbwickeln" />
@@ -7,40 +7,42 @@
     <bpmn:messageFlow id="Msg_VEntscheid" name="Entscheidung" sourceRef="Participant_Versicherung" targetRef="Task_Abwarten" />
     <bpmn:messageFlow id="Msg_Erinnerung" name="Erinnerung" sourceRef="Task_Nachfassen" targetRef="Participant_Versicherung" />
   </bpmn:collaboration>
-  <bpmn:process id="Process_VersicherungsfallAbwickeln" name="Versicherungsfallabwicklung" isExecutable="false">
+  <bpmn:process id="Process_VersicherungsfallAbwickeln" name="Versicherungsfallabwicklung" isExecutable="true" camunda:historyTimeToLive="180">
     <bpmn:startEvent id="Start_V" name="Versicherungsfall liegt vor">
       <bpmn:outgoing>V_1</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:userTask id="Task_VersPruefen" name="Schadensursache und Versicherung prüfen">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="versicherungsfall" label="Versicherungsfall?" type="boolean" /></camunda:formData></bpmn:extensionElements>
       <bpmn:incoming>V_1</bpmn:incoming>
       <bpmn:outgoing>V_2</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:exclusiveGateway id="GW_Versfall" name="Versicherungsfall?">
+    <bpmn:exclusiveGateway id="GW_Versfall" name="Versicherungsfall?" default="V_Versfall_Nein">
       <bpmn:incoming>V_2</bpmn:incoming>
       <bpmn:outgoing>V_Versfall_Ja</bpmn:outgoing>
       <bpmn:outgoing>V_Versfall_Nein</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:sendTask id="Task_Melden" name="Schaden an Versicherung melden">
+    <bpmn:sendTask id="Task_Melden" name="Schaden an Versicherung melden" camunda:type="external" camunda:topic="schaden-melden">
       <bpmn:incoming>V_Versfall_Ja</bpmn:incoming>
       <bpmn:outgoing>V_3</bpmn:outgoing>
     </bpmn:sendTask>
-    <bpmn:receiveTask id="Task_Abwarten" name="Versicherungsantwort abwarten">
+    <bpmn:receiveTask id="Task_Abwarten" name="Versicherungsantwort abwarten" messageRef="Message_Versicherungsantwort">
       <bpmn:incoming>V_3</bpmn:incoming>
       <bpmn:outgoing>V_4</bpmn:outgoing>
     </bpmn:receiveTask>
-    <bpmn:exclusiveGateway id="GW_Zusage" name="Deckungszusage erteilt?">
+    <bpmn:exclusiveGateway id="GW_Zusage" name="Deckungszusage erteilt?" default="V_Zusage_Nein">
       <bpmn:incoming>V_4</bpmn:incoming>
       <bpmn:outgoing>V_Zusage_Ja</bpmn:outgoing>
       <bpmn:outgoing>V_Zusage_Nein</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_Zusage" name="Deckungszusage erhalten">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('deckungszusage', true)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>V_Zusage_Ja</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:boundaryEvent id="Timer_Erinnerung" name="alle 14 Tage, höchstens 3-mal" cancelActivity="false" attachedToRef="Task_Abwarten">
       <bpmn:outgoing>V_6</bpmn:outgoing>
       <bpmn:timerEventDefinition id="Timer_Erinnerung_ED"><bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R3/P14D</bpmn:timeCycle></bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
-    <bpmn:sendTask id="Task_Nachfassen" name="Bei Versicherung nachfassen">
+    <bpmn:sendTask id="Task_Nachfassen" name="Bei Versicherung nachfassen" camunda:type="external" camunda:topic="versicherung-nachfassen">
       <bpmn:incoming>V_6</bpmn:incoming>
       <bpmn:outgoing>V_7</bpmn:outgoing>
     </bpmn:sendTask>
@@ -62,15 +64,16 @@
       <bpmn:outgoing>V_5</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_KeineDeckung" name="Keine Deckung">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('deckungszusage', false)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>V_5</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="V_1" sourceRef="Start_V" targetRef="Task_VersPruefen" />
     <bpmn:sequenceFlow id="V_2" sourceRef="Task_VersPruefen" targetRef="GW_Versfall" />
-    <bpmn:sequenceFlow id="V_Versfall_Ja" name="Versicherungsfall" sourceRef="GW_Versfall" targetRef="Task_Melden" />
+    <bpmn:sequenceFlow id="V_Versfall_Ja" name="Versicherungsfall" sourceRef="GW_Versfall" targetRef="Task_Melden"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${versicherungsfall}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="V_Versfall_Nein" name="kein Versicherungsfall" sourceRef="GW_Versfall" targetRef="GW_JoinN" />
     <bpmn:sequenceFlow id="V_3" sourceRef="Task_Melden" targetRef="Task_Abwarten" />
     <bpmn:sequenceFlow id="V_4" sourceRef="Task_Abwarten" targetRef="GW_Zusage" />
-    <bpmn:sequenceFlow id="V_Zusage_Ja" name="erteilt" sourceRef="GW_Zusage" targetRef="End_Zusage" />
+    <bpmn:sequenceFlow id="V_Zusage_Ja" name="erteilt" sourceRef="GW_Zusage" targetRef="End_Zusage"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${execution.getVariable('deckungszusage') == true}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="V_Zusage_Nein" name="abgelehnt" sourceRef="GW_Zusage" targetRef="GW_JoinN" />
     <bpmn:sequenceFlow id="V_5" sourceRef="GW_JoinN" targetRef="End_KeineDeckung" />
     <bpmn:sequenceFlow id="V_6" sourceRef="Timer_Erinnerung" targetRef="Task_Nachfassen" />
@@ -78,6 +81,7 @@
     <bpmn:sequenceFlow id="V_8" sourceRef="Timer_Frist" targetRef="Task_Eskalieren" />
     <bpmn:sequenceFlow id="V_9" sourceRef="Task_Eskalieren" targetRef="GW_JoinN" />
   </bpmn:process>
+  <bpmn:message id="Message_Versicherungsantwort" name="Versicherungsantwort" />
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_Process_VersicherungsfallAbwickeln">
       <bpmndi:BPMNShape id="Participant_Versicherung_di" bpmnElement="Participant_Versicherung" isHorizontal="true">

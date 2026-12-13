@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_KostenuebernahmeKlaeren" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Process_KostenuebernahmeKlaeren" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.30.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
   <bpmn:collaboration id="Collaboration_Process_KostenuebernahmeKlaeren">
     <bpmn:participant id="Participant_Hersteller" name="Hersteller" />
     <bpmn:participant id="Participant_Haendler" name="E-Bike-Händler" processRef="Process_KostenuebernahmeKlaeren" />
@@ -9,38 +9,41 @@
     <bpmn:messageFlow id="Msg_Meldung" name="Schadensmeldung" sourceRef="Call_VersicherungsfallAbwickeln" targetRef="Participant_Versicherung" />
     <bpmn:messageFlow id="Msg_VEntscheid" name="Entscheidung" sourceRef="Participant_Versicherung" targetRef="Call_VersicherungsfallAbwickeln" />
   </bpmn:collaboration>
-  <bpmn:process id="Process_KostenuebernahmeKlaeren" name="Kostenübernahmeprüfung" isExecutable="false">
+  <bpmn:process id="Process_KostenuebernahmeKlaeren" name="Kostenübernahmeprüfung" isExecutable="true" camunda:historyTimeToLive="180">
     <bpmn:startEvent id="Start_K" name="Kostenübernahmeprüfung angefordert">
       <bpmn:outgoing>K_1</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:userTask id="Task_Gewaehr" name="Gewährleistungsanspruch prüfen">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="gewaehrleistungGegeben" label="Gewährleistungsanspruch gegeben?" type="boolean" /></camunda:formData></bpmn:extensionElements>
       <bpmn:incoming>K_1</bpmn:incoming>
       <bpmn:outgoing>K_1b</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:exclusiveGateway id="GW_Gewaehr" name="Gewährleistungsanspruch gegeben?">
+    <bpmn:exclusiveGateway id="GW_Gewaehr" name="Gewährleistungsanspruch gegeben?" default="K_Gewaehr_Nein">
       <bpmn:incoming>K_1b</bpmn:incoming>
       <bpmn:outgoing>K_Gewaehr_Ja</bpmn:outgoing>
       <bpmn:outgoing>K_Gewaehr_Nein</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:userTask id="Task_Garantiezeit" name="Garantiezeitraum prüfen">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="innerhalbGarantie" label="Innerhalb der Garantiezeit?" type="boolean" /></camunda:formData></bpmn:extensionElements>
       <bpmn:incoming>K_Gewaehr_Nein</bpmn:incoming>
       <bpmn:outgoing>K_1c</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:exclusiveGateway id="GW_Garantie" name="Innerhalb Garantie?">
+    <bpmn:exclusiveGateway id="GW_Garantie" name="Innerhalb Garantie?" default="K_Garantie_Nein">
       <bpmn:incoming>K_1c</bpmn:incoming>
       <bpmn:outgoing>K_Garantie_Ja</bpmn:outgoing>
       <bpmn:outgoing>K_Garantie_Nein</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:userTask id="Task_Bedingungen" name="Garantiebedingungen prüfen">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="freigabeErforderlich" label="Herstellerfreigabe erforderlich?" type="boolean" /></camunda:formData></bpmn:extensionElements>
       <bpmn:incoming>K_Garantie_Ja</bpmn:incoming>
       <bpmn:outgoing>K_1d</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:exclusiveGateway id="GW_Freigabe" name="Herstellerfreigabe erforderlich?">
+    <bpmn:exclusiveGateway id="GW_Freigabe" name="Herstellerfreigabe erforderlich?" default="K_Freigabe_Nein">
       <bpmn:incoming>K_1d</bpmn:incoming>
       <bpmn:outgoing>K_Freigabe_Ja</bpmn:outgoing>
       <bpmn:outgoing>K_Freigabe_Nein</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:sendTask id="Task_Antrag" name="Garantieantrag an Hersteller senden">
+    <bpmn:sendTask id="Task_Antrag" name="Garantieantrag an Hersteller senden" camunda:type="external" camunda:topic="garantieantrag-senden">
       <bpmn:incoming>K_Freigabe_Ja</bpmn:incoming>
       <bpmn:outgoing>K_2</bpmn:outgoing>
     </bpmn:sendTask>
@@ -52,24 +55,28 @@
     <bpmn:intermediateCatchEvent id="Catch_Hersteller" name="Herstellerentscheidung erhalten">
       <bpmn:incoming>K_2a</bpmn:incoming>
       <bpmn:outgoing>K_3</bpmn:outgoing>
-      <bpmn:messageEventDefinition id="Catch_Hersteller_ED" />
+      <bpmn:messageEventDefinition id="Catch_Hersteller_ED" messageRef="Message_Herstellerentscheidung" />
     </bpmn:intermediateCatchEvent>
     <bpmn:userTask id="Task_HEntscheid" name="Herstellerentscheidung prüfen">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="herstellerKommentar" label="Kommentar des Herstellers" type="string" /><camunda:formField id="garantieAnerkannt" label="Garantie anerkannt?" type="boolean" /></camunda:formData></bpmn:extensionElements>
       <bpmn:incoming>K_3</bpmn:incoming>
       <bpmn:outgoing>K_3b</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:exclusiveGateway id="GW_Anerkannt" name="Garantie anerkannt?">
+    <bpmn:exclusiveGateway id="GW_Anerkannt" name="Garantie anerkannt?" default="K_Anerkannt_Nein">
       <bpmn:incoming>K_3b</bpmn:incoming>
       <bpmn:outgoing>K_Anerkannt_Ja</bpmn:outgoing>
       <bpmn:outgoing>K_Anerkannt_Nein</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_Garantie" name="Kosten durch Garantie gedeckt">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('kostenGedeckt', true)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>K_Anerkannt_Ja</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:endEvent id="End_Gewaehr" name="Kosten durch Gewährleistung gedeckt">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('kostenGedeckt', true)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>K_Gewaehr_Ja</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:endEvent id="End_Garantie2" name="Kosten durch Garantie gedeckt">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('kostenGedeckt', true)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>K_Freigabe_Nein</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:intermediateCatchEvent id="Catch_Frist" name="Frist von 30 Tagen verstrichen">
@@ -88,45 +95,48 @@
       <bpmn:outgoing>K_5</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:callActivity id="Call_VersicherungsfallAbwickeln" name="Versicherungsfall abwickeln" calledElement="Process_VersicherungsfallAbwickeln">
-      <bpmn:extensionElements><zeebe:calledElement processId="Process_VersicherungsfallAbwickeln" propagateAllChildVariables="false" /></bpmn:extensionElements>
+      <bpmn:extensionElements><camunda:in businessKey="#{execution.processBusinessKey}" /><camunda:in variables="all" /><camunda:out variables="all" /></bpmn:extensionElements>
       <bpmn:incoming>K_5</bpmn:incoming>
       <bpmn:outgoing>K_6</bpmn:outgoing>
     </bpmn:callActivity>
-    <bpmn:exclusiveGateway id="GW_Deckung" name="Deckungszusage erhalten?">
+    <bpmn:exclusiveGateway id="GW_Deckung" name="Deckungszusage erhalten?" default="K_Deckung_Nein">
       <bpmn:incoming>K_6</bpmn:incoming>
       <bpmn:outgoing>K_Deckung_Ja</bpmn:outgoing>
       <bpmn:outgoing>K_Deckung_Nein</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="End_Versicherung" name="Kosten durch Versicherung gedeckt">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('kostenGedeckt', true)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>K_Deckung_Ja</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:endEvent id="End_Keine" name="Keine Kostenübernahme">
+      <bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable('kostenGedeckt', false)}" event="start" /></bpmn:extensionElements>
       <bpmn:incoming>K_Deckung_Nein</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="K_1" sourceRef="Start_K" targetRef="Task_Gewaehr" />
     <bpmn:sequenceFlow id="K_1b" sourceRef="Task_Gewaehr" targetRef="GW_Gewaehr" />
-    <bpmn:sequenceFlow id="K_Gewaehr_Ja" name="gegeben" sourceRef="GW_Gewaehr" targetRef="End_Gewaehr" />
+    <bpmn:sequenceFlow id="K_Gewaehr_Ja" name="gegeben" sourceRef="GW_Gewaehr" targetRef="End_Gewaehr"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${gewaehrleistungGegeben}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="K_Gewaehr_Nein" name="nicht gegeben" sourceRef="GW_Gewaehr" targetRef="Task_Garantiezeit" />
     <bpmn:sequenceFlow id="K_1c" sourceRef="Task_Garantiezeit" targetRef="GW_Garantie" />
-    <bpmn:sequenceFlow id="K_Garantie_Ja" name="innerhalb" sourceRef="GW_Garantie" targetRef="Task_Bedingungen" />
+    <bpmn:sequenceFlow id="K_Garantie_Ja" name="innerhalb" sourceRef="GW_Garantie" targetRef="Task_Bedingungen"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${innerhalbGarantie}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="K_Garantie_Nein" name="abgelaufen" sourceRef="GW_Garantie" targetRef="GW_JoinV" />
     <bpmn:sequenceFlow id="K_1d" sourceRef="Task_Bedingungen" targetRef="GW_Freigabe" />
-    <bpmn:sequenceFlow id="K_Freigabe_Ja" name="erforderlich" sourceRef="GW_Freigabe" targetRef="Task_Antrag" />
+    <bpmn:sequenceFlow id="K_Freigabe_Ja" name="erforderlich" sourceRef="GW_Freigabe" targetRef="Task_Antrag"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${freigabeErforderlich}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="K_Freigabe_Nein" name="nicht erforderlich" sourceRef="GW_Freigabe" targetRef="End_Garantie2" />
     <bpmn:sequenceFlow id="K_2" sourceRef="Task_Antrag" targetRef="GW_Event" />
     <bpmn:sequenceFlow id="K_2a" sourceRef="GW_Event" targetRef="Catch_Hersteller" />
     <bpmn:sequenceFlow id="K_2b" sourceRef="GW_Event" targetRef="Catch_Frist" />
     <bpmn:sequenceFlow id="K_3" sourceRef="Catch_Hersteller" targetRef="Task_HEntscheid" />
     <bpmn:sequenceFlow id="K_3b" sourceRef="Task_HEntscheid" targetRef="GW_Anerkannt" />
-    <bpmn:sequenceFlow id="K_Anerkannt_Ja" name="anerkannt" sourceRef="GW_Anerkannt" targetRef="End_Garantie" />
+    <bpmn:sequenceFlow id="K_Anerkannt_Ja" name="anerkannt" sourceRef="GW_Anerkannt" targetRef="End_Garantie"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${garantieAnerkannt}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="K_Anerkannt_Nein" name="abgelehnt" sourceRef="GW_Anerkannt" targetRef="GW_JoinV" />
     <bpmn:sequenceFlow id="K_Frist" sourceRef="Catch_Frist" targetRef="Task_Eskalieren" />
     <bpmn:sequenceFlow id="K_Frist2" sourceRef="Task_Eskalieren" targetRef="GW_JoinV" />
     <bpmn:sequenceFlow id="K_5" sourceRef="GW_JoinV" targetRef="Call_VersicherungsfallAbwickeln" />
     <bpmn:sequenceFlow id="K_6" sourceRef="Call_VersicherungsfallAbwickeln" targetRef="GW_Deckung" />
-    <bpmn:sequenceFlow id="K_Deckung_Ja" name="zugesagt" sourceRef="GW_Deckung" targetRef="End_Versicherung" />
+    <bpmn:sequenceFlow id="K_Deckung_Ja" name="zugesagt" sourceRef="GW_Deckung" targetRef="End_Versicherung"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${deckungszusage}</bpmn:conditionExpression></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="K_Deckung_Nein" name="nicht zugesagt" sourceRef="GW_Deckung" targetRef="End_Keine" />
   </bpmn:process>
+  <bpmn:message id="Message_Herstellerentscheidung" name="Herstellerentscheidung" />
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_Process_KostenuebernahmeKlaeren">
       <bpmndi:BPMNShape id="Participant_Hersteller_di" bpmnElement="Participant_Hersteller" isHorizontal="true">
