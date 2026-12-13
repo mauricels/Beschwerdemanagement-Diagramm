@@ -6,12 +6,12 @@ Stand: Camunda-8-Version mit sieben Dateien, die über Aufruf-Aktivitäten (Call
 
 Das Modell beschreibt, wie ein E-Bike-Händler eine Kundenreklamation bearbeitet. Es besteht aus einem Hauptprozess und sechs Teilprozessen.
 
-- **`0_Hauptprozess` (Beschwerdemanagement):** Beschwerde aufnehmen → Fehler klären (Werkstatt) → Kostenübernahme klären → "Kosten gedeckt?".
+- **`0_Hauptprozess` (Beschwerdemanagement):** Beschwerde per E-Mail oder Telefon (zwei Nachrichtenflüsse in dasselbe Startereignis) → Beschwerde aufnehmen → Fehler klären (Werkstatt) → Kostenübernahme klären → "Kosten gedeckt?".
   - Nicht gedeckt: Kostenvoranschlag senden und auf die Kundenentscheidung warten (Frist 14 Tage). Bei Annahme geht es in die Reparatur, sonst endet der Prozess ohne Reparatur.
   - Gedeckt: Schadenshöhe einschätzen. Gering führt zur Ersatzteillösung, hoch zu Statusmeldung, Leihrad und Ersatzteilbestellung (parallel) und danach zur Reparatur.
   - Zwei Endereignisse (vorher drei). Lanes: Kundenservice, Werkstatt, Schadensmanagement.
 - **`0a_Beschwerde_aufnehmen` (Beschwerdeaufnahme):** Kundendaten erfassen → Kaufbeleg prüfen → Fehlerbild dokumentieren.
-- **`1_Fehler_klaeren` (Fehlerklärung):** Fehlerspeicher auslesen → bekannter Fehler? → Lösung zuordnen oder Detaildiagnose.
+- **`1_Fehler_klaeren` (Fehlerklärung):** Fehlerspeicher auslesen → bekannter Fehler? → bekannte Lösung aus der Datenbank auslesen, oder Detaildiagnose und die neue Lösung in der Datenbank speichern.
 - **`2_Kostenuebernahme_klaeren` (Kostenübernahmeprüfung):** Gewährleistung (Händler) → Garantie (Hersteller, mit Frist von 30 Tagen und Eskalation) → sonst Versicherung (`2a`).
 - **`2a_Versicherungsfall_abwickeln` (Versicherungsfallabwicklung):** Ursache prüfen, melden, auf Antwort warten. Höchstens 3 Erinnerungen (alle 14 Tage), nach 60 Tagen Eskalation.
 - **`3_Ersatzteilloesung_festlegen` (Ersatzteilbeschaffung):** Ersatzteil bestellen (`3a`) → Spezialwerkzeug? → Selbsteinbau gewünscht? → Versand mit Anleitung, Einbaumeldung des Kunden oder Rückweg in die Werkstatt.

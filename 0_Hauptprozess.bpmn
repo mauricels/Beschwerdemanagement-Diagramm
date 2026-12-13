@@ -5,7 +5,8 @@
     <bpmn:participant id="Participant_Haendler" name="E-Bike-Händler" processRef="Process_Beschwerdemanagement" />
     <bpmn:participant id="Participant_Hersteller" name="Hersteller" />
     <bpmn:participant id="Participant_Versicherung" name="Versicherung" />
-    <bpmn:messageFlow id="Msg_Beschwerde" name="Beschwerde" sourceRef="Participant_Kunde" targetRef="Start_Beschwerde" />
+    <bpmn:messageFlow id="Msg_BeschwerdeMail" name="Beschwerde per E-Mail" sourceRef="Participant_Kunde" targetRef="Start_Beschwerde" />
+    <bpmn:messageFlow id="Msg_BeschwerdeTelefon" name="Beschwerde per Telefon" sourceRef="Participant_Kunde" targetRef="Start_Beschwerde" />
     <bpmn:messageFlow id="Msg_KV" name="Kostenvoranschlag" sourceRef="Task_KV" targetRef="Participant_Kunde" />
     <bpmn:messageFlow id="Msg_KVEntscheid" name="Entscheidung" sourceRef="Participant_Kunde" targetRef="Task_KVAbwarten" />
     <bpmn:messageFlow id="Msg_EBike" name="E-Bike + Rechnung" sourceRef="Task_Uebergabe" targetRef="Participant_Kunde" />
@@ -48,7 +49,7 @@
         <bpmn:flowNodeRef>GW_JoinP</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
-    <bpmn:startEvent id="Start_Beschwerde" name="Beschwerde eingegangen">
+    <bpmn:startEvent id="Start_Beschwerde" name="Beschwerde per E-Mail oder Telefon eingegangen">
       <bpmn:outgoing>M_01</bpmn:outgoing>
       <bpmn:messageEventDefinition id="Start_Beschwerde_ED" />
     </bpmn:startEvent>
@@ -216,7 +217,7 @@
       <bpmndi:BPMNShape id="Start_Beschwerde_di" bpmnElement="Start_Beschwerde">
         <dc:Bounds x="222" y="222" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="195" y="262" width="90" height="30" />
+          <dc:Bounds x="195" y="262" width="90" height="58" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Call_BeschwerdeAufnehmen_di" bpmnElement="Call_BeschwerdeAufnehmen">
@@ -231,7 +232,7 @@
       <bpmndi:BPMNShape id="GW_Gedeckt_di" bpmnElement="GW_Gedeckt" isMarkerVisible="true">
         <dc:Bounds x="775" y="655" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="740" y="637" width="120" height="16" />
+          <dc:Bounds x="740" y="707" width="120" height="16" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_KV_di" bpmnElement="Task_KV">
@@ -335,7 +336,7 @@
         <di:waypoint x="800" y="240" />
         <di:waypoint x="870" y="240" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="806" y="635" width="86" height="14" />
+          <dc:Bounds x="806" y="637" width="86" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="M_Gedeckt_Ja_di" bpmnElement="M_Gedeckt_Ja">
@@ -343,7 +344,7 @@
         <di:waypoint x="940" y="680" />
         <di:waypoint x="940" y="520" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="831" y="660" width="49" height="14" />
+          <dc:Bounds x="829" y="683" width="49" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="M_05_di" bpmnElement="M_05">
@@ -364,15 +365,14 @@
         <di:waypoint x="1700" y="240" />
         <di:waypoint x="1700" y="455" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1231" y="220" width="68" height="14" />
+          <dc:Bounds x="1229" y="243" width="68" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="M_KV_Nein_di" bpmnElement="M_KV_Nein">
-        <di:waypoint x="1200" y="215" />
-        <di:waypoint x="1200" y="240" />
+        <di:waypoint x="1200" y="265" />
         <di:waypoint x="1200" y="315" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1206" y="219" width="61" height="14" />
+          <dc:Bounds x="1206" y="269" width="61" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="M_05d_di" bpmnElement="M_05d">
@@ -387,7 +387,7 @@
         <di:waypoint x="1095" y="480" />
         <di:waypoint x="1170" y="480" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1101" y="460" width="43" height="14" />
+          <dc:Bounds x="1099" y="483" width="43" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="M_Schaden_Hoch_di" bpmnElement="M_Schaden_Hoch">
@@ -406,7 +406,7 @@
         <di:waypoint x="1395" y="480" />
         <di:waypoint x="1675" y="480" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1401" y="460" width="80" height="14" />
+          <dc:Bounds x="1399" y="483" width="80" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="M_Einbau_Nein_di" bpmnElement="M_Einbau_Nein">
@@ -463,18 +463,25 @@
         <di:waypoint x="2135" y="480" />
         <di:waypoint x="2172" y="480" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Msg_Beschwerde_di" bpmnElement="Msg_Beschwerde">
-        <di:waypoint x="240" y="100" />
-        <di:waypoint x="240" y="222" />
+      <bpmndi:BPMNEdge id="Msg_BeschwerdeMail_di" bpmnElement="Msg_BeschwerdeMail">
+        <di:waypoint x="230" y="100" />
+        <di:waypoint x="230" y="222" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="246" y="104" width="68" height="14" />
+          <dc:Bounds x="90" y="104" width="134" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_BeschwerdeTelefon_di" bpmnElement="Msg_BeschwerdeTelefon">
+        <di:waypoint x="250" y="100" />
+        <di:waypoint x="250" y="222" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="256" y="104" width="140" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Msg_KV_di" bpmnElement="Msg_KV">
         <di:waypoint x="920" y="200" />
         <di:waypoint x="920" y="100" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="926" y="180" width="111" height="14" />
+          <dc:Bounds x="926" y="182" width="111" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Msg_KVEntscheid_di" bpmnElement="Msg_KVEntscheid">
@@ -488,21 +495,21 @@
         <di:waypoint x="1980" y="440" />
         <di:waypoint x="1980" y="100" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1986" y="420" width="111" height="14" />
+          <dc:Bounds x="1986" y="422" width="111" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Msg_Antrag_di" bpmnElement="Msg_Antrag">
         <di:waypoint x="615" y="720" />
         <di:waypoint x="615" y="900" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="621" y="724" width="92" height="14" />
+          <dc:Bounds x="520" y="860" width="92" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Msg_HEntscheid_di" bpmnElement="Msg_HEntscheid">
         <di:waypoint x="645" y="900" />
         <di:waypoint x="645" y="720" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="651" y="880" width="80" height="14" />
+          <dc:Bounds x="650" y="850" width="80" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Msg_Meldung_di" bpmnElement="Msg_Meldung">
@@ -511,7 +518,7 @@
         <di:waypoint x="770" y="800" />
         <di:waypoint x="770" y="900" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="676" y="724" width="99" height="14" />
+          <dc:Bounds x="668" y="868" width="98" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Msg_VEntscheid_di" bpmnElement="Msg_VEntscheid">
@@ -520,7 +527,7 @@
         <di:waypoint x="690" y="780" />
         <di:waypoint x="690" y="720" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="806" y="880" width="80" height="14" />
+          <dc:Bounds x="806" y="860" width="80" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
